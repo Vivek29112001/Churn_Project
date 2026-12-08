@@ -1,0 +1,243 @@
+{
+  "info": {
+    "name": "Group 79 | Prefect built-in REST APIs",
+    "description": "Set base_url and local API key. Run 01\u201308 in order after a completed scheduled deployment. No secrets included. For local self-hosted server select No Auth.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "auth": {
+    "type": "bearer",
+    "bearer": [
+      {
+        "key": "token",
+        "value": "{{api_key}}",
+        "type": "string"
+      }
+    ]
+  },
+  "variable": [
+    {
+      "key": "base_url",
+      "value": "https://api.prefect.cloud/api/accounts/ACCOUNT_ID/workspaces/WORKSPACE_ID"
+    },
+    {
+      "key": "api_key",
+      "value": ""
+    },
+    {
+      "key": "flow_id",
+      "value": ""
+    },
+    {
+      "key": "deployment_id",
+      "value": ""
+    },
+    {
+      "key": "flow_run_id",
+      "value": ""
+    },
+    {
+      "key": "task_run_id",
+      "value": ""
+    }
+  ],
+  "item": [
+    {
+      "name": "01 Flow details",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": "{{base_url}}/flows/name/group79-churn-pipeline"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 200\", function () { pm.response.to.have.status(200); });",
+              "if (pm.response.code === 200) { const data = pm.response.json(); const id = data.id; if (id) pm.collectionVariables.set(\"flow_id\", id); else throw new Error(\"No ID returned. Complete scheduled runs first.\"); }"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "02 Deployment details",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": "{{base_url}}/deployments/name/group79-churn-pipeline/group79-churn-deployment"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 200\", function () { pm.response.to.have.status(200); });",
+              "if (pm.response.code === 200) { const data = pm.response.json(); const id = data.id; if (id) pm.collectionVariables.set(\"deployment_id\", id); else throw new Error(\"No ID returned. Complete scheduled runs first.\"); }"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "03 Completed flow runs",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": "{{base_url}}/flow_runs/filter",
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"flow_runs\": {\n    \"deployment_id\": {\n      \"any_\": [\n        \"{{deployment_id}}\"\n      ]\n    },\n    \"state\": {\n      \"type\": {\n        \"any_\": [\n          \"COMPLETED\"\n        ]\n      }\n    }\n  },\n  \"sort\": \"EXPECTED_START_TIME_DESC\",\n  \"limit\": 10\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 200\", function () { pm.response.to.have.status(200); });",
+              "if (pm.response.code === 200) { const data = pm.response.json(); const id = data[0] && data[0].id; if (id) pm.collectionVariables.set(\"flow_run_id\", id); else throw new Error(\"No ID returned. Complete scheduled runs first.\"); }"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "04 Flow run detail",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": "{{base_url}}/flow_runs/{{flow_run_id}}"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 200\", function () { pm.response.to.have.status(200); });"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "05 Task runs",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": "{{base_url}}/task_runs/filter",
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"task_runs\": {\n    \"flow_run_id\": {\n      \"any_\": [\n        \"{{flow_run_id}}\"\n      ]\n    }\n  },\n  \"limit\": 50\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 200\", function () { pm.response.to.have.status(200); });",
+              "if (pm.response.code === 200) { const data = pm.response.json(); const id = data[0] && data[0].id; if (id) pm.collectionVariables.set(\"task_run_id\", id); else throw new Error(\"No ID returned. Complete scheduled runs first.\"); }"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "06 Task run detail",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": "{{base_url}}/task_runs/{{task_run_id}}"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 200\", function () { pm.response.to.have.status(200); });"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "07 Run logs",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": "{{base_url}}/logs/filter",
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"logs\": {\n    \"flow_run_id\": {\n      \"any_\": [\n        \"{{flow_run_id}}\"\n      ]\n    }\n  },\n  \"limit\": 200,\n  \"sort\": \"TIMESTAMP_ASC\"\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 200\", function () { pm.response.to.have.status(200); });"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "08 Negative test \u2013 nonexistent flow",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": "{{base_url}}/flows/00000000-0000-0000-0000-000000000000"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 404\", function () { pm.response.to.have.status(404); });"
+            ]
+          }
+        }
+      ]
+    }
+  ]
+}
