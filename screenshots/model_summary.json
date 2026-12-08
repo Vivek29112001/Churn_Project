@@ -1,0 +1,17 @@
+{
+  "accuracy": 0.7853492333901193,
+  "balanced_accuracy": 0.6835592704261805,
+  "top_features": {
+    "TotalCharges": 0.14456170581017444,
+    "tenure": 0.1323312112034641,
+    "MonthlyCharges": 0.12200283992098773,
+    "Contract_Month-to-month": 0.07907973191157783,
+    "OnlineSecurity_No": 0.03739958632586571,
+    "TechSupport_No": 0.03034958775388726,
+    "Contract_Two year": 0.0257827122668171,
+    "InternetService_Fiber optic": 0.02555767043577229,
+    "PaymentMethod_Electronic check": 0.023294636357815313,
+    "OnlineBackup_No": 0.022796545971087573
+  },
+  "note": "Exploratory model: numeric imputation performed before split; not a production or unbiased evaluation. Importance is associative, not causal."
+}

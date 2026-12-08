@@ -1,0 +1,12 @@
+{
+  "duplicates_removed": 0,
+  "numeric_imputation_medians": {
+    "tenure": 29.0,
+    "MonthlyCharges": 70.35,
+    "TotalCharges": 1397.475,
+    "SeniorCitizen": 0.0
+  },
+  "missing_before": 11,
+  "missing_after": 0,
+  "rows_after": 7043
+}

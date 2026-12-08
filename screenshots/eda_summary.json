@@ -1,0 +1,13 @@
+{
+  "churn_rate": 0.2653698707936959,
+  "contract_churn_rates": {
+    "Month-to-month": 0.4270967741935484,
+    "One year": 0.11269517990495587,
+    "Two year": 0.02831858407079646
+  },
+  "chi_square": 1184.5965720837926,
+  "p_value": 5.863038300673391e-258,
+  "cramers_v": 0.4101156965761409,
+  "tenure_totalcharges_pearson": 0.8254640864073051,
+  "encoded_columns": 50
+}
