@@ -1,89 +1,157 @@
-# Group 79 — Cloud-Based Telecom Customer Churn Analysis
-AIMLCZG549 | API-driven Cloud Native Solutions | Assignment I
+# Group 79 | Telecom Customer Churn Analysis
 
-- Saurabh Sudhir Bade — 2025AA05203
-- Suresh Kumar Prajapat — 2025AA05430
-- Vivek Sharma — 2025AA05588
+**AIMLCZG549 — API-driven Cloud Native Solutions | Assignment I | BITS Pilani WILP**
 
-This is an implementation starter for the group's assignment. Review, execute, understand and document the actual work. The public assignment requires preprocessing, EDA, automated runs every two minutes, a cloud dashboard and at least four built-in API details. No custom API server or prediction frontend is required. Prefect 3 is a proposed implementation, not a professor-mandated tool.
+A Python data-science pipeline executed on the BITS Prayogshala lab VM, orchestrated and monitored using Prefect Cloud. The application prepares a public telecom dataset, generates exploratory analytics and feature rankings, and exposes workflow metadata through Prefect's built-in REST APIs.
 
-## Start here: Prayogshala (Linux cloud VM)
-1. Open https://prayogshala.bits-pilani.ac.in/ and sign in via BITS SSO. Open your assigned AIMLCZG549 lab, or a permitted Python/cloud VM. Book/launch a session if prompted. Actual lab labels, OS, file-transfer and network permissions depend on your provisioned lab. Use the approved upload/file-transfer facility, or approved private drive if permitted. Do not share the folder publicly (student IDs). Store in a persistent workspace if available. Contact csislabsupport@wilp.bits-pilani.ac.in if blocked.
-2. Upload `Group79_Churn_Project.zip`, extract it (file manager or `unzip Group79_Churn_Project.zip`), and open a terminal inside the extracted folder. `ls` should show `pipeline.py` and `requirements.txt`. Use Python 3.10–3.12 if available (3.11 recommended).
+**Group members:** Saurabh Sudhir Bade, Suresh Kumar Prajapat and Vivek Sharma. Student IDs and individual contributions are recorded in the private assignment report rather than in this public README.
+
+## Architecture
+
+```mermaid
+flowchart TD
+    A[Public IBM Telco CSV] --> B[Ingest and validate]
+    B --> C[Preprocess and normalize]
+    C --> D[EDA and feature engineering]
+    C --> E[Random Forest feature importance]
+    D --> F[Publish results]
+    E --> F
+    G[Prefect Cloud: 120-second schedule] --> B
+    F --> H[Lab VM: CSV, JSON and PNG outputs]
+    F --> I[Prefect Cloud: logs and summary artifact]
+    I --> J[Python REST API client]
+```
+
+The Python computation runs on the lab VM. Prefect Cloud provides the scheduling, monitoring and API control plane. No separate AWS deployment is claimed.
+
+## Verified results (8 December 2026)
+
+| Measure | Observed value |
+|---|---:|
+| Input rows / columns | 7,043 / 21 |
+| Duplicates removed | 0 |
+| Missing numeric values before / after imputation | 11 / 0 |
+| Churn rate | 26.54% |
+| Tenure–TotalCharges Pearson correlation | 0.8255 |
+| Contract–churn Cramér's V | 0.4101 |
+| Encoded columns | 50 |
+| Generated charts | 8 |
+| Exploratory Random Forest accuracy | 78.53% |
+| Exploratory balanced accuracy | 68.36% |
+| Deployment interval | 120 seconds |
+| Completed automatic runs in saved API snapshot | 6 |
+| Successful recorded REST requests | 7 / 7 (HTTP 200) |
+
+Month-to-month customers have a 42.71% observed churn rate, compared with 11.27% for one-year and 2.83% for two-year contracts. The leading model features are TotalCharges, tenure, MonthlyCharges, month-to-month contracts and absence of online security. These are associations, not evidence of causation.
+
+## Repository structure
+
+```text
+Churn_Project/
+├── pipeline.py             # Prefect flow and 120-second deployment
+├── api_client.py           # Built-in REST requests and evidence export
+├── download_data.py        # Dataset acquisition and validation
+├── run_local.py            # Standalone analysis preview
+├── requirements.txt
+├── src/analysis.py         # Preprocessing, EDA and feature importance
+├── data/                   # Dataset directory
+├── docs/                   # Assignment checklist
+├── postman/                # Optional API collection (no secrets)
+├── tests/smoke_test.py
+└── outputs/                # Generated evidence (keep sensitive files private)
+```
+
+## Run on BITS Prayogshala (Linux)
+
+Use an authorized lab session at https://prayogshala.bits-pilani.ac.in/. Clone the repository or extract a downloaded archive. Run the following from the project root. Python 3.11 is recommended; the successful lab execution used its existing Python environment and compatible dependency versions.
 
 ```bash
-cd Group79_Churn_Project  # only if not already inside
-python3 --version
+git clone https://github.com/Vivek29112001/Churn_Project.git
+cd Churn_Project
 python3 -m venv .venv
-source .venv/bin/activate
-python -m pip install -r requirements.txt
-python download_data.py
-python run_local.py
+.venv/bin/python -m pip install -r requirements.txt
+.venv/bin/python download_data.py
+.venv/bin/python run_local.py
 ```
 
-If venv is unavailable, ask lab support for the approved Python environment; do not use sudo or alter system packages. If GitHub is blocked, download the original CSV from https://www.kaggle.com/datasets/blastchar/telco-customer-churn on your computer, extract and upload it to the VM, then run `python download_data.py /path/to/WA_Fn-UseC_-Telco-Customer-Churn.csv`. The downloader checks 7,043 rows and 21 columns. Raw CSV is not included in this ZIP because network access in the build environment failed. `run_local.py` makes a preview only, not scheduled cloud evidence.
+If the original CSV is present but `telco_churn.csv` is absent, use:
 
-## Windows lab (if applicable)
-Use PowerShell in the folder: `py -3 -m venv .venv`, then use `.venv\Scripts\python.exe -m pip install -r requirements.txt`. Replace each `python` below with `.venv\Scripts\python.exe` and each `prefect` with `.venv\Scripts\prefect.exe` if activation is blocked. No administrator access is necessary for the intended setup.
-
-## Recommended cloud dashboard: Prefect Cloud
-Create a permitted account/workspace at https://app.prefect.cloud/ (e.g. group79). Use your own account and follow BITS policies. If BITS requires a specific platform, ask faculty before using external Prefect Cloud.
-
-Terminal 1 (from the project directory, with venv active):
 ```bash
-prefect cloud login
-python pipeline.py once
-python pipeline.py serve
+.venv/bin/python download_data.py data/WA_Fn-UseC_-Telco-Customer-Churn.csv
 ```
-Login using browser or paste an API key in the interactive prompt, then select the workspace. Never share the key, commit it or screenshot it. Keep the serve process running; it creates the deployment with a 120-second interval, limits concurrency to one and executes runs on the lab VM. A manual once-run is not evidence of scheduling. In the cloud UI, open Deployments → group79-churn-deployment and verify schedule is active. Wait until at least three automatically scheduled runs complete. Check expected start timestamps about 120 seconds apart, actual runtime less than 120 seconds, status and task logs. Check Artifacts → group79-churn-summary for actual result summary. If there is a long delay or schedule rejected, inspect plan restrictions and lab resources; do not misrepresent run spacing. No port forwarding needed for Prefect Cloud.
 
-Terminal 2 (same directory and venv, leave terminal 1 running):
+Alternatively download the original CSV from [Kaggle](https://www.kaggle.com/datasets/blastchar/telco-customer-churn) and pass its path to `download_data.py`. The downloader validates the expected dataset shape and required columns.
+
+## Windows PowerShell alternative
+
+From the project root, with Python 3.11 installed:
+
+```powershell
+py -3.11 -m venv .venv
+.\.venv\Scripts\python.exe -m pip install -r requirements.txt
+.\.venv\Scripts\python.exe download_data.py
+.\.venv\Scripts\python.exe run_local.py
+```
+
+Replace Linux `.venv/bin/python` with `.\.venv\Scripts\python.exe` and `.venv/bin/prefect` with `.\.venv\Scripts\prefect.exe` for the commands below. This alternative runs computation locally, not on AWS. Stop any old runner before migrating the same deployment to another host.
+
+## Deploy and monitor with Prefect Cloud
+
+Terminal 1:
+
 ```bash
-source .venv/bin/activate
-python api_client.py
+.venv/bin/prefect cloud login
+.venv/bin/python pipeline.py once
+.venv/bin/python pipeline.py serve
 ```
-It reads the active Prefect profile, uses actual built-in endpoints, and saves 7 request/response JSON files plus `postman_ids.json` under `outputs/api_evidence/`. The output includes HTTP status, body and URL, not Authorization. Inspect the results before taking screenshots.
 
-## Postman (or equivalent)
-Import `postman/Group79.postman_collection.json`. Open collection Variables and set `base_url` to the value from `outputs/api_evidence/postman_ids.json`; for Prefect Cloud it is `https://api.prefect.cloud/api/accounts/<ACCOUNT_ID>/workspaces/<WORKSPACE_ID>`. Set `api_key` locally (mark as sensitive/use an unshared environment or vault); do not export a populated collection. Run requests 01 to 08 in order; tests capture IDs automatically and verify 200 or 404. If Postman is unavailable, Python script is the assignment's allowed equivalent API client. Open JSON files to show request/response and status, or use the built-in API docs if accessible. Capture real evidence only. Avoid exposing student personal details, tokens, and unrelated workspace data.
+Authenticate interactively and select your authorized workspace. Keep the runner active. The deployment `group79-churn-deployment` runs flow `group79-churn-pipeline` at a 120-second interval with a concurrency limit of one. Verify the active schedule and completed automatic runs at [Prefect Cloud](https://app.prefect.cloud/). Open a completed run to view the five task states and activity logs. The `group79-churn-summary` artifact contains a compact result summary. Do not share credentials or session URLs.
 
-## Alternative: self-hosted Prefect on the BITS cloud VM
-Use only if allowed and if the assigned VM is indeed cloud-hosted. Confirm faculty accepts this as the cloud dashboard. It does not use external Prefect Cloud. Run in a fresh terminal/profile, not a shared cloud-authenticated profile. Bind only to loopback (no public exposure).
+## Built-in API testing
 
-Terminal A: `prefect server start --host 127.0.0.1` (with venv active).
-Terminal B (venv active):
+In a second terminal, from the same project root, after completed deployment runs exist:
+
 ```bash
-prefect profile create group79-lab
-prefect profile use group79-lab
-unset PREFECT_API_KEY
-export PREFECT_API_URL=http://127.0.0.1:4200/api
-python pipeline.py once
-python pipeline.py serve
+.venv/bin/python api_client.py
+.venv/bin/python -m json.tool outputs/api_evidence/01_flow.json
+.venv/bin/python -m json.tool outputs/api_evidence/02_deployment.json
 ```
-If the profile already exists just use it. Ensure this profile has no saved API key (fresh profile by default). On Windows PowerShell use `$env:PREFECT_API_URL = 'http://127.0.0.1:4200/api'` and `Remove-Item Env:PREFECT_API_KEY -ErrorAction SilentlyContinue`.
-Open `http://127.0.0.1:4200` in the VM browser (not your laptop unless the service runs there). API docs: `http://127.0.0.1:4200/docs` if available, otherwise use the UI and Python client. Terminal C (same profile and venv): set same API URL environment variable, unset key, run `python api_client.py`. Postman base URL `http://127.0.0.1:4200/api`, collection Authorization = No Auth. Keep A and B alive. If the lab only provides a notebook/container with no browser or authorized port access, prefer Prefect Cloud or ask support. Local standalone analytics alone is not sufficient.
 
-## Outputs and shutdown
-`outputs/latest_run.txt` identifies the most recent scheduled/manual flow output directory. Every run has its own folder. Files include raw preview, data types, summary statistics, missing counts, cleaned and normalized data, encoded data, numeric/categorical associations, tenure bins, eight PNG charts and result summaries. Open the PNG files in your lab file manager and record insights. Export the needed evidence to approved persistent storage before session expiry. Stop serving with Ctrl+C when done; the default Prefect behavior pauses schedules on graceful shutdown. Verify paused in dashboard, especially if VM ended abruptly. For self-hosted stop server after collecting evidence. Don't leave a two-minute job running unnecessarily (720 runs/day). Revoke temporary API keys when no longer needed.
+| Request | Method | Built-in endpoint | Recorded status |
+|---|---|---|---|
+| Flow | GET | `/flows/name/group79-churn-pipeline` | 200 |
+| Deployment | GET | `/deployments/name/group79-churn-pipeline/group79-churn-deployment` | 200 |
+| Completed runs | POST | `/flow_runs/filter` | 200 |
+| Individual run | GET | `/flow_runs/{id}` | 200 |
+| Task runs | POST | `/task_runs/filter` | 200 |
+| Individual task | GET | `/task_runs/{id}` | 200 |
+| Logs | POST | `/logs/filter` | 200 |
 
-## Troubleshooting
-- `ModuleNotFoundError`: activate venv in each terminal and install requirements there.
-- `FileNotFoundError`: run dataset downloader or manual import first.
-- `401/403`: check workspace and login/key without printing it; if egress or permissions are restricted ask BITS support.
-- `404` deployment: start `serve` and ensure same workspace/profile.
-- No completed runs: keep serve active and wait for real scheduled completion; check dashboard logs and VM session status.
-- Slow runs: inspect `analysis_seconds`; reduce chart DPI or RF estimators if needed and document the change. Do not change the required 120s schedule.
-- Session ends: runner stops; save outputs, relaunch and verify schedule. For sustained runs use an approved persistent VM.
+The Python client uses the authorized Prefect profile. It stores method, URL, request body, status and response under `outputs/api_evidence/` without authorization headers. Statuses above are recorded results, not a guarantee of future calls. The optional Postman collection can be imported with locally configured credentials; its negative test is optional and is not claimed as executed.
 
-## Verification and limitations
-All Python files compiled. Pure data analytics smoke test passed on an isolated synthetic fixture (`python tests/smoke_test.py`); this fixture is not the project dataset and is removed automatically. Prefect was not installed and external downloads were blocked in the build environment; live Prefect deployment, real dataset analysis, actual HTTP responses and BITS login have not been verified. No generated sample results are represented as actual evidence. You must execute on the assigned lab and collect real screenshots. Dependencies are bounded version ranges rather than a fully tested lockfile; record `python -m pip freeze` after successful installation. The feature importance model is exploratory; preprocessing imputation before train/test split makes the reported evaluation illustrative, not an unbiased prediction performance estimate. Do not claim causal conclusions.
+## Assignment coverage
 
-See `docs/SUBMISSION_CHECKLIST.md` for mapping to marks and evidence.
+| Activity | Implementation |
+|---|---|
+| 1.1 | Telecom retention business problem |
+| 1.2 | Public IBM dataset and shape validation |
+| 1.3 | Data types, summary statistics, median imputation, MinMax scaling |
+| 1.4 | Pearson correlation, categorical association, tenure bins, encoding, eight plots and feature importance |
+| 1.5 | Automated five-task Prefect flow, 120-second schedule, cloud dashboard and logs |
+| 3.1–3.3 | Seven built-in API calls, five detail categories and request/response evidence |
+
+`outputs/local_preview/` contains local analysis; `outputs/run_*/` contains per-run results. `outputs/latest_run.txt` points to the latest completed pipeline output. Keep the runner active for the demonstration, then stop it with Ctrl+C and verify the schedule is paused if further execution is not needed.
+
+## Limitations and security
+
+- A static public dataset is processed repeatedly to demonstrate DataOps; it is not a live telecom feed.
+- Model scores are exploratory: numeric imputation precedes the train/test split. A production evaluation would fit preprocessing on training data only and validate on independent cohorts.
+- Do not commit tokens, `.venv`, credentials, unredacted screenshots, private reports or raw API evidence. Review existing tracked files and history as well as `.gitignore`.
+- Follow BITS lab policies. AWS EC2 and CloudShell were not part of the successful deployment.
 
 ## References
-- BITS Prayogshala: https://prayogshala.bits-pilani.ac.in/
-- IBM dataset: https://github.com/IBM/telco-customer-churn-on-icp4d ; Kaggle: https://www.kaggle.com/datasets/blastchar/telco-customer-churn
-- Prefect Cloud login: https://docs.prefect.io/v3/how-to-guides/cloud/connect-to-cloud
-- Serve deployment: https://www.prefect.io/docs/v3/how-to-guides/deployment_infra/run-flows-in-local-processes
-- API reference: https://reference.prefect.io/prefect/server/api/
-"# Churn_Project" 
+
+- [IBM Telco Customer Churn dataset (Kaggle)](https://www.kaggle.com/datasets/blastchar/telco-customer-churn)
+- [Prefect documentation](https://docs.prefect.io/)
+- [BITS Prayogshala](https://prayogshala.bits-pilani.ac.in/)
+- [Project repository](https://github.com/Vivek29112001/Churn_Project)
